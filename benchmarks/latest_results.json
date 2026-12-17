@@ -1,0 +1,109 @@
+{
+  "stt_model": "whisper-large-v3-turbo",
+  "llm_model": "openai/gpt-oss-20b",
+  "tts_provider": "edge_tts",
+  "sample_count": 5,
+  "p50": {
+    "stt_ms": 554.66,
+    "llm_ttft_ms": 1034.44,
+    "tts_ttfb_ms": 837.59,
+    "e2e_ttfa_ms": 2453.39
+  },
+  "p95": {
+    "stt_ms": 1055.77,
+    "llm_ttft_ms": 1137.17,
+    "tts_ttfb_ms": 937.26,
+    "e2e_ttfa_ms": 3040.05
+  },
+  "mean_wer": 0.0286,
+  "task_completion_rate": 1.0,
+  "barge_in": {
+    "barge_in_cancel_ms": 0.79,
+    "recovery_tool_called": "request_human_handoff",
+    "recovery_response": "I\u2019m transferring you now. A specialist will be with you shortly.",
+    "recovery_e2e_ttfa_ms": 1526.78,
+    "interrupted_context_preserved": true
+  },
+  "runs": [
+    {
+      "case_id": "us_lookup_4821",
+      "accent": "en-US",
+      "voice": "en-US-AriaNeural",
+      "transcript": "Hi, can you check the delivery status for order 4821?",
+      "response_text": "Your order 4821 is out for delivery and should arrive today between 4\u202fPM and 6\u202fPM. Let me know if you need anything else.",
+      "stt_ms": 850.01,
+      "llm_ttft_ms": 984.61,
+      "llm_total_ms": 3187.24,
+      "tts_ttfb_ms": 733.36,
+      "e2e_ttfa_ms": 2592.91,
+      "tool_called": "lookup_order",
+      "expected_tool": "lookup_order",
+      "tool_matched": true,
+      "wer_spoken_digits_norm": 0.0
+    },
+    {
+      "case_id": "in_reschedule_4822",
+      "accent": "en-IN",
+      "voice": "en-IN-NeerjaNeural",
+      "transcript": "Please reschedule order 4822 tomorrow evening.",
+      "response_text": "Your delivery for order 4822 has been rescheduled to tomorrow evening. Let me know if there\u2019s anything else I can help with.",
+      "stt_ms": 450.6,
+      "llm_ttft_ms": 1147.12,
+      "llm_total_ms": 3643.66,
+      "tts_ttfb_ms": 837.59,
+      "e2e_ttfa_ms": 2453.39,
+      "tool_called": "reschedule_delivery",
+      "expected_tool": "reschedule_delivery",
+      "tool_matched": true,
+      "wer_spoken_digits_norm": 0.1429
+    },
+    {
+      "case_id": "gb_lookup_4823",
+      "accent": "en-GB",
+      "voice": "en-GB-SoniaNeural",
+      "transcript": "Hello, what is happening with my delayed order 4823?",
+      "response_text": "I\u2019m sorry for the delay. Your order 4823 is on hold due to weather and will arrive Friday between 2\u202fPM and 5\u202fPM.",
+      "stt_ms": 1107.21,
+      "llm_ttft_ms": 1097.38,
+      "llm_total_ms": 5218.69,
+      "tts_ttfb_ms": 945.22,
+      "e2e_ttfa_ms": 3151.84,
+      "tool_called": "lookup_order",
+      "expected_tool": "lookup_order",
+      "tool_matched": true,
+      "wer_spoken_digits_norm": 0.0
+    },
+    {
+      "case_id": "in_handoff",
+      "accent": "en-IN",
+      "voice": "en-IN-PrabhatNeural",
+      "transcript": "Can you connect me to a human support representative please?",
+      "response_text": "Sure, I'm transferring you to a human representative now.",
+      "stt_ms": 554.66,
+      "llm_ttft_ms": 1034.44,
+      "llm_total_ms": 12057.71,
+      "tts_ttfb_ms": 834.28,
+      "e2e_ttfa_ms": 2433.55,
+      "tool_called": "request_human_handoff",
+      "expected_tool": "request_human_handoff",
+      "tool_matched": true,
+      "wer_spoken_digits_norm": 0.0
+    },
+    {
+      "case_id": "us_lookup_4824",
+      "accent": "en-US",
+      "voice": "en-US-GuyNeural",
+      "transcript": "Has order 4824 already been delivered?",
+      "response_text": "Yes, order 4824 was delivered yesterday at 5:15\u202fPM.",
+      "stt_ms": 342.43,
+      "llm_ttft_ms": 828.16,
+      "llm_total_ms": 2068.8,
+      "tts_ttfb_ms": 905.42,
+      "e2e_ttfa_ms": 2094.31,
+      "tool_called": "lookup_order",
+      "expected_tool": "lookup_order",
+      "tool_matched": true,
+      "wer_spoken_digits_norm": 0.0
+    }
+  ]
+}

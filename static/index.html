@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voice AI Streaming Agent — Live Telemetry & Barge-In Console</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111a2e;
+      --border: #23314f;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    input[type="text"] {
+      flex: 1; min-width: 240px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+    }
+    button {
+      padding: 9px 14px; border: 0; border-radius: 8px; cursor: pointer;
+      font-weight: 600; background: var(--accent); color: #0b1120;
+    }
+    button.warn { background: var(--warn); }
+    button.ghost { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .kpi { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+    .kpi .val { font-size: 18px; font-weight: 700; margin-top: 4px; color: var(--accent); }
+    .log { background: #090e1a; border: 1px solid var(--border); border-radius: 8px; padding: 12px; height: 260px; overflow-y: auto; font-family: Consolas, monospace; font-size: 12.5px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Streaming Voice AI Agent (STT &rarr; Groq LLM &rarr; Streaming TTS)</h1>
+      <div class="muted" id="statusLine">Connecting WebSocket...</div>
+      <div class="controls">
+        <input type="text" id="textInput" placeholder="Try: Check order 4821 status, or Reschedule 4821 to tomorrow evening" />
+        <button id="sendBtn">Send Turn</button>
+        <button id="recordBtn" class="ghost">Hold / Click Mic Turn</button>
+        <button id="bargeBtn" class="warn">Simulate Barge-In</button>
+        <button id="dtmfBtn" class="ghost">DTMF 0 (Handoff)</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="label">STT (Whisper)</div><div class="val" id="mStt">-- ms</div></div>
+      <div class="kpi"><div class="label">LLM TTFT</div><div class="val" id="mLlm">-- ms</div></div>
+      <div class="kpi"><div class="label">TTS TTFB</div><div class="val" id="mTts">-- ms</div></div>
+      <div class="kpi"><div class="label">E2E TTFA</div><div class="val" id="mE2e">-- ms</div></div>
+      <div class="kpi"><div class="label">Barge-In Cancel</div><div class="val" id="mBarge">-- ms</div></div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight: 600; margin-bottom: 8px;">Live Call Event Stream &amp; Audio Playback</div>
+      <div class="log" id="eventLog"></div>
+    </div>
+  </div>
+
+  <script>
+    const logEl = document.getElementById("eventLog");
+    const statusEl = document.getElementById("statusLine");
+    let audioChunks = [];
+    let currentAudio = null;
+
+    function addLog(line) {
+      const div = document.createElement("div");
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${line}`;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(`${proto}//${location.host}/ws/voice`);
+
+    ws.onopen = () => { statusEl.textContent = "WebSocket Connected (/ws/voice)"; };
+    ws.onclose = () => { statusEl.textContent = "WebSocket Disconnected"; };
+    ws.onmessage = (evt) => {
+      const msg = JSON.parse(evt.data);
+      if (msg.type === "session_started") {
+        addLog(`Call started: ${msg.call_id}`);
+      } else if (msg.type === "transcript") {
+        addLog(`CALLER (STT ${msg.stt_ms} ms): ${msg.text}`);
+        document.getElementById("mStt").textContent = `${msg.stt_ms} ms`;
+      } else if (msg.type === "agent_text_chunk") {
+        addLog(`AGENT: ${msg.text}`);
+      } else if (msg.type === "audio_chunk") {
+        const bin = Uint8Array.from(atob(msg.data_b64), (c) => c.charCodeAt(0));
+        audioChunks.push(bin);
+      } else if (msg.type === "agent_interrupted") {
+        addLog(`BARGE-IN CANCELLED in ${msg.barge_in_cancel_ms} ms`);
+        document.getElementById("mBarge").textContent = `${msg.barge_in_cancel_ms} ms`;
+        if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+        audioChunks = [];
+      } else if (msg.type === "turn_complete") {
+        const t = msg.trace;
+        document.getElementById("mStt").textContent = `${t.stt_ms} ms`;
+        document.getElementById("mLlm").textContent = `${t.llm_ttft_ms} ms`;
+        document.getElementById("mTts").textContent = `${t.tts_ttfb_ms} ms`;
+        document.getElementById("mE2e").textContent = `${t.e2e_ttfa_ms} ms`;
+        addLog(`TURN COMPLETE | tools=[${t.tool_called}] | E2E_TTFA=${t.e2e_ttfa_ms} ms`);
+        if (audioChunks.length > 0) {
+          const blob = new Blob(audioChunks, { type: "audio/mpeg" });
+          audioChunks = [];
+          currentAudio = new Audio(URL.createObjectURL(blob));
+          currentAudio.play().catch(() => {});
+        }
+      }
+    };
+
+    document.getElementById("sendBtn").onclick = () => {
+      const txt = document.getElementById("textInput").value.trim();
+      if (!txt) return;
+      audioChunks = [];
+      ws.send(JSON.stringify({ type: "text_turn", text: txt }));
+      document.getElementById("textInput").value = "";
+    };
+
+    document.getElementById("bargeBtn").onclick = () => {
+      if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+      audioChunks = [];
+      ws.send(JSON.stringify({ type: "barge_in" }));
+    };
+
+    document.getElementById("dtmfBtn").onclick = () => {
+      ws.send(JSON.stringify({ type: "dtmf", digits: "0" }));
+    };
+  </script>
+</body>
+</html>

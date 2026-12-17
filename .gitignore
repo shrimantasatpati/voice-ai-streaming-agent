@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+*.db
+*.sqlite3
+traces/
+artifacts/*.wav
+artifacts/*.mp3
+.venv/
+venv/
